@@ -1,0 +1,80 @@
+# Console d'administration + Grafana « Sentinelle » — MODÈLE DE DÉPART.
+# Copier ce dossier dans votre soumission sous le nom dashboard/, puis, depuis la racine de la soumission :
+#
+#   HK_RESULTATS=<dossier contenant predictions.csv, alertes.jsonl, qualite.json> \
+#     docker compose -f dashboard/docker-compose.yml up -d --pull never
+#   (PowerShell : $env:HK_RESULTATS="<dossier>"; docker compose -f dashboard/docker-compose.yml up -d --pull never)
+#
+#   console d'administration : http://127.0.0.1:8080
+#   Grafana                  : http://127.0.0.1:3000  (lecture sans compte ; admin / HK_GRAFANA_PASSWORD)
+#
+# Images : UNIQUEMENT celles du dossier d'images de la Phase 1 (déjà chargées, réseau coupé chez le jury).
+# Pour recharger d'autres résultats : docker compose -f dashboard/docker-compose.yml down -v, puis up.
+
+name: hk2026-sentinelle
+
+services:
+  db:
+    image: ${HK_IMAGE_TIMESCALE:-hk2026/timescaledb:2.18.2-pg16}
+    environment:
+      POSTGRES_DB: sentinelle
+      POSTGRES_USER: sentinelle
+      POSTGRES_PASSWORD: ${HK_DB_PASSWORD:-sentinelle-local}
+    volumes:
+      - ${HK_RESULTATS:?indiquez le dossier des résultats de predict.py dans HK_RESULTATS}:/resultats:ro
+      - ..:/soumission:ro
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinelle -d sentinelle && test -f /var/lib/postgresql/data/.hk_charge"]
+      interval: 5s
+      timeout: 5s
+      retries: 120
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 1024M}
+
+  grafana:
+    image: ${HK_IMAGE_GRAFANA:-hk2026/grafana:12.1.0}
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_PASSWORD: ${HK_GRAFANA_PASSWORD:-change-moi}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/sentinelle.json
+      HK_DB_PASSWORD: ${HK_DB_PASSWORD:-sentinelle-local}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 512M}
+
+  admin:
+    image: ${HK_IMAGE_PYTHON:-hk2026/python:3.12.11-slim}
+    working_dir: /soumission
+    command: ["python", "dashboard/admin/app.py"]
+    environment:
+      HK_RESULTATS: /resultats
+      HK_SOUMISSION: /soumission
+      HK_DECISIONS: /decisions/decisions.jsonl
+      HK_PORT: "8080"
+    volumes:
+      - ${HK_RESULTATS:?indiquez le dossier des résultats de predict.py dans HK_RESULTATS}:/resultats:ro
+      - ..:/soumission:ro
+      - decisions:/decisions
+    ports:
+      - "127.0.0.1:8080:8080"
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 1024M}
+
+volumes:
+  db-data:
+  decisions:

@@ -1,0 +1,760 @@
+{
+  "uid": "hk2026-sentinelle",
+  "title": "Sentinelle — tableaux de décision (modèle de départ)",
+  "description": "Une rangée par partie du sujet. En tête de chaque rangée : la décision proposée à l'administrateur. Règles et seuils à remplacer par ceux de votre équipe.",
+  "editable": false,
+  "schemaVersion": 39,
+  "refresh": "",
+  "time": {
+    "from": "2026-03-02T00:00:00.000Z",
+    "to": "2026-04-02T00:00:00.000Z"
+  },
+  "timezone": "utc",
+  "tags": [
+    "hk2026",
+    "sentinelle"
+  ],
+  "panels": [
+    {
+      "type": "row",
+      "title": "D1 · Qualité des journaux — peut-on exploiter les journaux reçus ?",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Décision proposée",
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 1
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "hk-sentinelle"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "hk-sentinelle"
+          },
+          "rawSql": "SELECT CASE doc->>'decision' WHEN 'quarantaine' THEN 'QUARANTAINE' WHEN 'exploiter_avec_reserve' THEN 'EXPLOITER AVEC RÉSERVE' WHEN 'exploiter' THEN 'EXPLOITER' ELSE 'INCONNU' END AS \"Décision\" FROM qualite"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "qualite.json absent",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "EXPLOITER": {
+                  "color": "green",
+                  "index": 0
+                },
+                "EXPLOITER AVEC RÉSERVE": {
+                  "color": "orange",
+                  "index": 1
+                },
+                "QUARANTAINE": {
+                  "color": "red",
+                  "index": 2
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Défauts (% des événements)",
+      "description": "Seuil d'exemple : 1 % → réserve, 5 % → quarantaine.",
+      "gridPos": {
+        "h": 5,
+        "w": 10,
+        "x": 6,
+        "y": 1
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "hk-sentinelle"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "hk-sentinelle"
+          },
+          "rawSql": "SELECT 100 * num_sur(doc->'doublons_supprimes') / NULLIF(num_sur(doc->'lignes_lues'), 0) AS \"Doublons\", 100 * num_sur(doc->'horodatages_irrecuperables') / NULLIF(num_sur(doc->'evenements_uniques'), 0) AS \"Horodatages perdus\", 100 * num_sur(doc->'ip_invalides') / NULLIF(num_sur(doc->'evenements_uniques'), 0) AS \"IP invalides\", 100 * num_sur(doc->'octets_invalides') / NULLIF(coalesce(num_sur(doc->'evenements_http'), num_sur(doc->'evenements_uniques')), 0) AS \"Tailles HTTP invalides\" FROM qualite"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "barchart",
+      "title": "Lignes par collecteur",
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 16,
+        "y": 1
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "hk-sentinelle"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "hk-sentinelle"
+          },
+          "rawSql": "SELECT key AS collecteur, CASE WHEN jsonb_typeof(value) = 'object' THEN num_sur(value->'lignes') ELSE num_sur(value) END AS lignes FROM qualite, jsonb_each(CASE WHEN jsonb_typeof(doc->'par_collecteur') = 'object' THEN doc->'par_collecteur' ELSE '{}'::jsonb END) ORDER BY 2 DESC"
+        }
+      ],
+      "options": {
+        "xField": "collecteur",
+        "orientation": "horizontal",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "barWidth": 0.8,
+        "groupWidth": 0.7,
+        "stacking": "none",
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "row",
+      "title": "D2 · Santé du modèle — peut-on se fier aux scores aujourd'hui ?",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 6
+      },
+      "id": 10,
+      "panels": []
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Décision proposée",
+      "description": "Exemple : précision moyenne de validation < 0,3 → ne pas utiliser seul ; une famille < 0,5 → sous surveillance.",
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 0,
+        "y": 7
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "hk-sentinelle"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "hk-sentinelle"
+          },
+          "rawSql": "SELECT CASE WHEN avg_ap < 0.3 THEN 'NE PAS UTILISER SEUL' WHEN min_ap < 0.5 THEN 'SOUS SURVEILLANCE' ELSE 'EN SERVICE' END AS \"Décision\" FROM (SELECT avg(num_sur(value)) AS avg_ap, min(num_sur(value)) AS min_ap FROM validation, jsonb_each(CASE WHEN jsonb_typeof(doc->'ap_par_famille') = 'object' THEN doc->'ap_par_famille' ELSE '{}'::jsonb END)) x WHERE avg_ap IS NOT NULL"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "rapport_validation.json absent",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "EN SERVICE": {
+                  "color": "green",
+                  "index": 0
+                },
+                "SOUS SURVEILLANCE": {
+                  "color": "orange",
+                  "index": 1
+                },
+                "NE PAS UTILISER SEUL": {
+                  "color": "red",
+                  "index": 2
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "type": "barchart",
+      "title": "Précision moyenne par famille (validation)",
+      "gridPos": {
+        "h": 6,
+        "w": 9,
+        "x": 6,
+        "y": 7
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "hk-sentinelle"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "hk-sentinelle"
+          },
+          "rawSql": "SELECT key AS famille, num_sur(value) AS ap FROM validation, jsonb_each(CASE WHEN jsonb_typeof(doc->'ap_par_famille') = 'object' THEN doc->'ap_par_famille' ELSE '{}'::jsonb END) ORDER BY 2"
+        }
+      ],
+      "options": {
+        "xField": "famille",
+        "orientation": "horizontal",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "barWidth": 0.8,
+        "groupWidth": 0.7,
+        "stacking": "none",
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "min": 0,
+          "max": 1,
+          "decimals": 3,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.3
+              },
+              {
+                "color": "green",
+                "value": 0.5
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "type": "barchart",
+      "title": "Événements classés par famille (données du jour)",
+      "gridPos": {
+        "h": 6,
+        "w": 9,
+        "x": 15,
+        "y": 7
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "hk-sentinelle"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "hk-sentinelle"
+          },
+          "rawSql": "SELECT family AS famille, count(*) AS evenements FROM predictions WHERE family <> 'benign' GROUP BY 1 ORDER BY 2 DESC"
+        }
+      ],
+      "options": {
+        "xField": "famille",
+        "orientation": "horizontal",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "barWidth": 0.8,
+        "groupWidth": 0.7,
+        "stacking": "none",
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "row",
+      "title": "D3 · Alertes à traiter — que fait l'analyste maintenant ?",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 13
+      },
+      "id": 20,
+      "panels": []
+    },
+    {
+      "id": 21,
+      "type": "stat",
+      "title": "Décision proposée",
+      "description": "Exemple : une alerte « unknown » n'a pas de procédure, elle passe en premier.",
+      "gridPos": {
+        "h": 7,
+        "w": 6,
+        "x": 0,
+        "y": 14
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "hk-sentinelle"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "hk-sentinelle"
+          },
+          "rawSql": "SELECT CASE WHEN count(*) FILTER (WHERE famille = 'unknown') > 0 THEN 'EXAMINER LES INCONNUES' WHEN count(*) > 0 THEN 'TRAITER LES ALERTES' ELSE 'RIEN À TRAITER' END AS \"Décision\", count(*) AS \"Alertes\", count(*) FILTER (WHERE famille = 'unknown') AS \"Inconnues\" FROM alertes"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        },
+        "orientation": "horizontal",
+        "text": {
+          "titleSize": 13,
+          "valueSize": 22
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "RIEN À TRAITER": {
+                  "color": "green",
+                  "index": 0
+                },
+                "TRAITER LES ALERTES": {
+                  "color": "orange",
+                  "index": 1
+                },
+                "EXAMINER LES INCONNUES": {
+                  "color": "red",
+                  "index": 2
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Décision"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "Alertes du budget par heure et par famille",
+      "gridPos": {
+        "h": 7,
+        "w": 18,
+        "x": 6,
+        "y": 14
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "hk-sentinelle"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "hk-sentinelle"
+          },
+          "rawSql": "SELECT date_trunc('hour', ts) AS time, famille AS metric, count(*)::float AS value FROM alertes WHERE ts IS NOT NULL AND $__timeFilter(ts) GROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 23,
+      "type": "table",
+      "title": "Les 50 alertes les plus suspectes, avec l'action proposée",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 21
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "hk-sentinelle"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "hk-sentinelle"
+          },
+          "rawSql": "SELECT ts AS quand, famille, round(score::numeric, 3) AS score, action AS action_proposee, pourquoi, facteurs FROM alertes ORDER BY score DESC NULLS LAST LIMIT 50"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "famille"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "unknown": {
+                        "color": "red",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "row",
+      "title": "D4 · Mise en production — peut-on déployer cette version ?",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 31
+      },
+      "id": 30,
+      "panels": []
+    },
+    {
+      "id": 31,
+      "type": "stat",
+      "title": "Décision proposée",
+      "description": "Exemple : prédiction < 900 s, mémoire < 8 Gio, réentraînement à ± 0,02 de mAP. 3 conditions → déployer ; 2 → avec réserves.",
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 32
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "hk-sentinelle"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "hk-sentinelle"
+          },
+          "rawSql": "SELECT CASE WHEN b < 3 THEN 'NE PAS DÉPLOYER' WHEN r < 2 THEN 'DÉPLOYER AVEC RÉSERVES' ELSE 'DÉPLOYER' END AS \"Décision\" FROM (SELECT coalesce((num_sur(doc->'temps_predict_s') < 900)::int,0) + coalesce((num_sur(doc->'temps_train_s') < 2700)::int,0) + coalesce((num_sur(doc->'memoire_max_mo') < 8192)::int,0) AS b, coalesce((abs(num_sur(doc->'reproductibilite_ecart_map')) <= 0.02)::int,0) + coalesce((num_sur(doc->'ecart_temporel_aleatoire'->'aleatoire') - num_sur(doc->'ecart_temporel_aleatoire'->'temporel') <= 0.15)::int,0) AS r FROM validation) x"
+        }
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "rapport_validation.json absent",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "DÉPLOYER": {
+                  "color": "green",
+                  "index": 0
+                },
+                "DÉPLOYER AVEC RÉSERVES": {
+                  "color": "orange",
+                  "index": 1
+                },
+                "NE PAS DÉPLOYER": {
+                  "color": "red",
+                  "index": 2
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 32,
+      "type": "stat",
+      "title": "Ressources et reproductibilité (mesurées)",
+      "gridPos": {
+        "h": 5,
+        "w": 18,
+        "x": 6,
+        "y": 32
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "hk-sentinelle"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "hk-sentinelle"
+          },
+          "rawSql": "SELECT num_sur(doc->'temps_predict_s') AS \"Prédiction (s, limite 900)\", num_sur(doc->'temps_train_s') AS \"Entraînement (s, limite 2700)\", num_sur(doc->'memoire_max_mo') AS \"Mémoire max (Mo, limite 8192)\", num_sur(doc->'reproductibilite_ecart_map') AS \"Écart de mAP réentraîné (limite 0,02)\" FROM validation"
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

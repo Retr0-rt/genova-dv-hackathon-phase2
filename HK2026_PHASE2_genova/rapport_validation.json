@@ -1,0 +1,115 @@
+{
+  "periode_validation": "2026-03-19 au 2026-03-22",
+  "ap_par_famille": {
+    "brute_force": 0.9352618045720007,
+    "credential_stuffing": 0.7503261687889119,
+    "web_scan": 0.9059947474261073,
+    "sqli": 0.7651113983643665,
+    "ddos": 0.7229851816443152,
+    "exfiltration": 0.4150301878014791,
+    "lateral_movement": 0.6280906176640978
+  },
+  "map_familles_connues": 0.731828586608754,
+  "rappel_campagnes_budget": 1.0,
+  "rappel_campagnes_par_famille": {
+    "brute_force": 1.0,
+    "credential_stuffing": 1.0,
+    "web_scan": 1.0,
+    "sqli": 1.0,
+    "ddos": 1.0,
+    "exfiltration": 1.0,
+    "lateral_movement": 1.0
+  },
+  "f1_familles": {
+    "brute_force": 0.9903638717100532,
+    "credential_stuffing": 0.9653961885656971,
+    "web_scan": 0.9742697555168941,
+    "sqli": 0.9202929771650151,
+    "ddos": 0.8750765045902754,
+    "exfiltration": 0.9647495361781077,
+    "lateral_movement": 0.95
+  },
+  "f1_macro": 0.9485926905322918,
+  "ecart_temporel_aleatoire": {
+    "temporel": 0.731828586608754,
+    "aleatoire": 0.36404536806718296
+  },
+  "temps_train_s": 597.8,
+  "temps_predict_s": 174.5,
+  "memoire_max_mo": 3231.9,
+  "memoire_detail_mo": {
+    "train": 2766.0,
+    "predict": 3231.9,
+    "methode": "GNU time -v, Maximum resident set size / 1024"
+  },
+  "reproductibilite_ecart_map": 0.0,
+  "famille_inedite_simulee": {
+    "famille_retiree": "lateral_movement",
+    "evenements": 156,
+    "part_classee_unknown": 0.0128,
+    "part_classee_attaque_connue": 0.0,
+    "ap_contre_benin": 0.0006,
+    "campagnes": 7,
+    "campagnes_dans_250": 1,
+    "faux_unknown_sur_benin": 1574,
+    "part_benin_unknown": 0.001349
+  },
+  "seuils_decision": {
+    "D1": {
+      "reserve": "taux > 2 × 95e percentile des jours d'entraînement (min 1 %)",
+      "quarantaine": 0.05
+    },
+    "D2": {
+      "ap_famille_min": 0.5,
+      "map_min": 0.3,
+      "derive_part_alertes": "hors [÷3 ; ×3] de la validation"
+    },
+    "D3": {
+      "budget_quotidien": 250,
+      "priorite": "score / (1 + rang dans le groupe estimé)",
+      "unknown_en_premier": true
+    },
+    "D4": {
+      "temps_predict_s_max": 900,
+      "temps_train_s_max": 2700,
+      "memoire_mo_max": 8192,
+      "reproductibilite_max": 0.02,
+      "ecart_aleatoire_temporel_max": 0.15
+    }
+  },
+  "qualite_test_public": {
+    "lignes_lues": 1515633,
+    "evenements_uniques": 1478772,
+    "doublons_supprimes": 36861,
+    "horodatages_irrecuperables": 4458,
+    "ip_invalides": 4863,
+    "octets_invalides": 12634,
+    "decision": "exploiter"
+  },
+  "fenetre_developpement": {
+    "periode_validation": "2026-03-15 au 2026-03-18",
+    "map_familles_connues": 0.8089279849059776,
+    "ap_par_famille": {
+      "brute_force": 0.7715072362608961,
+      "credential_stuffing": 0.899085483843523,
+      "web_scan": 0.8313499170823758,
+      "sqli": 0.7684856175468927,
+      "ddos": 0.7010439524167049,
+      "exfiltration": 0.8566070068817877,
+      "lateral_movement": 0.834416680309663
+    },
+    "rappel_campagnes_budget": 1.0,
+    "f1_macro": 0.9367068320031943
+  },
+  "baseline_kit_meme_fenetre": {
+    "brute_force": 0.8170982795253513,
+    "credential_stuffing": 0.1782245596942056,
+    "web_scan": 0.9009142953317865,
+    "sqli": 0.7364041264720967,
+    "ddos": 0.18335287375958184,
+    "exfiltration": 0.08543695000030503,
+    "lateral_movement": 0.0036845684062999447
+  },
+  "note_aleatoire": "Le tirage aléatoire (19 % des événements de chaque jour) disperse les groupes : nos agrégats par IP/compte/jour perdent leur sens, d'où un mAP plus bas qu'en temporel. Ce n'est donc pas un signe de fuite.",
+  "conditions_mesure": "Portable Linux x86_64, Python 3.12.14, versions du kit ; train et predict épinglés sur 4 cœurs (taskset -c 0-3), OMP_NUM_THREADS=4, 4 autres expériences en parallèle sur d'autres cœurs."
+}

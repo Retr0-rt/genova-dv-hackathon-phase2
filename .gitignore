@@ -1,0 +1,9 @@
+# Données de la compétition : jamais dans le dépôt (volume + règlement)
+Dataset/
+*.parquet
+.venv/
+__pycache__/
+*.pyc
+.env
+resultats/
+*.zip

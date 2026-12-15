@@ -1,0 +1,17 @@
+apiVersion: 1
+datasources:
+  - name: Sentinelle
+    uid: hk-sentinelle
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: db:5432
+    user: sentinelle
+    isDefault: true
+    editable: false
+    jsonData:
+      database: sentinelle
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: true
+    secureJsonData:
+      password: $HK_DB_PASSWORD
